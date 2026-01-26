@@ -16,6 +16,10 @@ from .config import Config
 from .extensions import db, migrate, jwt, api, ma
 from .errors import register_error_handlers
 
+# Import models so Flask-Migrate can detect them
+from .users.users_model import User  # noqa: F401
+from .task.task_model import Task  # noqa: F401
+
 
 def create_app(config_class: Type[Config] = Config) -> Flask:
     """
