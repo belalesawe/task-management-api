@@ -46,15 +46,15 @@ def create_app(config_class: Type[Config] = Config) -> Flask:
     # Initialize Flask-RESTX API
     api.init_app(app)
 
-    # Register namespaces (to be populated in future tasks)
-    # Namespace registration pattern:
+    # Register namespaces
+    from .users.users_controller import ns as users_ns
+    api.add_namespace(users_ns, path="/users")
+
+    # Future namespace registrations:
     # from .auth.auth_controller import ns as auth_ns
     # from .task.task_controller import ns as task_ns
-    # from .users.users_controller import ns as users_ns
-    #
     # api.add_namespace(auth_ns, path="/auth")
     # api.add_namespace(task_ns, path="/task")
-    # api.add_namespace(users_ns, path="/users")
 
     # Register error handlers
     register_error_handlers(app)
