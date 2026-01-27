@@ -82,10 +82,16 @@ class ProductionConfig(Config):
     """Production environment configuration."""
     ENV = "production"
     DEBUG = False
-    # Ensure JWT secret is set in production
+
+    def __init__(self):
+        """Initialize production config and validate required settings."""
+        super().__init__()
+        # Ensure JWT secret is set in production
+        if not os.getenv("JWT_SECRET"):
+            raise ValueError("JWT_SECRET must be set in production environment")
+
+    # Set JWT secret from environment (will be validated on init)
     JWT_SECRET_KEY = os.getenv("JWT_SECRET")
-    if not JWT_SECRET_KEY:
-        raise ValueError("JWT_SECRET must be set in production environment")
 
 
 # Configuration mapping
