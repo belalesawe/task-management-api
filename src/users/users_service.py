@@ -46,10 +46,11 @@ class UsersService:
         if existing_user:
             raise Conflict(f"User '{username}' already registered")
 
-        # Hash password with bcrypt (10 rounds)
+        # Hash password with bcrypt using configured rounds
         # bcrypt.hashpw expects bytes, so encode the password
         password_bytes = password.encode('utf-8')
-        salt = bcrypt.gensalt(rounds=10)
+        from flask import current_app
+        salt = bcrypt.gensalt(rounds=current_app.config['BCRYPT_ROUNDS'])
         password_hash = bcrypt.hashpw(password_bytes, salt)
 
         # Create new user

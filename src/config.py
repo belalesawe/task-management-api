@@ -56,21 +56,42 @@ class TestingConfig(Config):
     """Testing environment configuration."""
     ENV = "testing"
     TESTING = True
-    # Use in-memory SQLite for tests or separate test database
+
+    # Use separate test database by default
+    # Override DB_NAME to use test database
+    DB_NAME = os.getenv("TEST_DB_NAME", "tasks_test")
+
+    # Rebuild database URI with test database name
+    # Must be defined after DB_NAME to use the correct value
     SQLALCHEMY_DATABASE_URI = os.getenv(
         "TEST_DATABASE_URI",
-        "sqlite:///:memory:"
+        f"postgresql://{os.getenv('DB_USERNAME', 'postgres')}:{os.getenv('DB_PASSWORD', 'postgres')}@{os.getenv('DB_HOST', 'localhost')}:{os.getenv('DB_PORT', '5432')}/{DB_NAME}"
     )
+
+    # Shorter JWT expiration for testing token expiry scenarios
+    JWT_ACCESS_TOKEN_EXPIRES = int(os.getenv("TEST_JWT_EXPIRATION_TIME", "300"))  # 5 minutes
+
+    # Use fewer bcrypt rounds in tests for speed
+    BCRYPT_ROUNDS = int(os.getenv("TEST_BCRYPT_ROUNDS", "4"))
+
+    # Ensure JWT secret is set for tests
+    JWT_SECRET_KEY = os.getenv("JWT_SECRET", "test-secret-key-change-in-production")
 
 
 class ProductionConfig(Config):
     """Production environment configuration."""
     ENV = "production"
     DEBUG = False
-    # Ensure JWT secret is set in production
+
+    def __init__(self):
+        """Initialize production config and validate required settings."""
+        super().__init__()
+        # Ensure JWT secret is set in production
+        if not os.getenv("JWT_SECRET"):
+            raise ValueError("JWT_SECRET must be set in production environment")
+
+    # Set JWT secret from environment (will be validated on init)
     JWT_SECRET_KEY = os.getenv("JWT_SECRET")
-    if not JWT_SECRET_KEY:
-        raise ValueError("JWT_SECRET must be set in production environment")
 
 
 # Configuration mapping
