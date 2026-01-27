@@ -12,6 +12,7 @@ This module provides fixtures for:
 
 import pytest
 import bcrypt
+import sqlalchemy
 from datetime import datetime, timedelta
 from flask import Flask
 from flask.testing import FlaskClient
@@ -70,8 +71,8 @@ def db(app: Flask, _db_setup):
     """
     Provide a clean database for each test function.
 
-    This fixture ensures database isolation between tests by using
-    transactions that are rolled back after each test.
+    This fixture ensures database isolation between tests by truncating
+    all tables after each test.
 
     Args:
         app: Flask application fixture
@@ -80,20 +81,22 @@ def db(app: Flask, _db_setup):
     Returns:
         SQLAlchemy database instance
     """
-    # Start a new transaction for this test
-    connection = _db.engine.connect()
-    transaction = connection.begin()
-
-    # Use this connection for the session
-    session_options = dict(bind=connection, binds={})
-    _db.session = _db.session.__class__(**session_options)
-
     yield _db
 
-    # Rollback the transaction to undo all changes made during the test
-    _db.session.close()
-    transaction.rollback()
-    connection.close()
+    # Clean up database after test by deleting all rows from all tables
+    # This ensures test isolation without complex transaction handling
+    _db.session.remove()
+
+    # Delete all data from tables in correct order (respecting foreign keys)
+    # Tasks don't have foreign keys, users don't have foreign keys
+    # So we can delete in any order, but it's good practice to do it explicitly
+    with _db.engine.connect() as connection:
+        with connection.begin():
+            # Disable foreign key checks temporarily for faster deletion
+            connection.execute(sqlalchemy.text("SET session_replication_role = 'replica';"))
+            connection.execute(sqlalchemy.text('TRUNCATE TABLE task RESTART IDENTITY CASCADE;'))
+            connection.execute(sqlalchemy.text('TRUNCATE TABLE "user" RESTART IDENTITY CASCADE;'))
+            connection.execute(sqlalchemy.text("SET session_replication_role = 'origin';"))
 
 
 @pytest.fixture
