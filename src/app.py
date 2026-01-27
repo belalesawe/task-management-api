@@ -50,11 +50,12 @@ def create_app(config_class: Type[Config] = Config) -> Flask:
     from .users.users_controller import ns as users_ns
     api.add_namespace(users_ns, path="/users")
 
+    from .task.task_controller import ns as task_ns
+    api.add_namespace(task_ns, path="/task")
+
     # Future namespace registrations:
     # from .auth.auth_controller import ns as auth_ns
-    # from .task.task_controller import ns as task_ns
     # api.add_namespace(auth_ns, path="/auth")
-    # api.add_namespace(task_ns, path="/task")
 
     # Register error handlers
     register_error_handlers(app)
