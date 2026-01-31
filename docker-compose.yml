@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  # PostgreSQL database service for development and testing
+  # Uses PostgreSQL 14 for version consistency and reproducibility
+  postgres:
+    image: postgres:14-alpine
+    container_name: task-management-api-db
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      # Database credentials matching .env.example defaults
+      POSTGRES_DB: tasks
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      # Named volume for persistent database storage
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Flask application service (optional - uncomment to run the app in Docker)
+  # app:
+  #   build:
+  #     context: .
+  #     dockerfile: Dockerfile
+  #   container_name: task-management-api-app
+  #   restart: unless-stopped
+  #   ports:
+  #     - "5000:5000"
+  #   environment:
+  #     # Override database host to use the postgres service
+  #     DB_HOST: postgres
+  #   env_file:
+  #     - .env
+  #   depends_on:
+  #     postgres:
+  #       condition: service_healthy
+  #   volumes:
+  #     # Mount source code for development hot-reload
+  #     - ./src:/app/src
+  #   command: flask --app src.app:create_app run --host=0.0.0.0
+
+# Named volumes for data persistence
+volumes:
+  postgres_data:
+    driver: local
